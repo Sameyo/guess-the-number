@@ -60,6 +60,30 @@ void main() {
     expect(tester.widget<Text>(find.byKey(const Key('stepCounter'))).data, '1');
   });
 
+  testWidgets('tapping the board header explains I and P', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.byKey(const Key('playSolo')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('scoreGuide')));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byKey(const Key('scoreGuideDialog')), findsOneWidget);
+    expect(find.textContaining('Identified'), findsOneWidget);
+    expect(find.textContaining('In position'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('scoreGuideClose')));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byKey(const Key('scoreGuideDialog')), findsNothing);
+
+    // The How to play sheet links to the same guide.
+    await tester.tap(find.byTooltip('How to play'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.tap(find.byKey(const Key('howToPlayExample')));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.byKey(const Key('scoreGuideDialog')), findsOneWidget);
+  });
+
   testWidgets('Kutir answers each guess', (tester) async {
     await pumpApp(tester);
     await tester.tap(find.byKey(const Key('playKutir')));

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../app/store.dart';
 import '../engine.dart';
+import 'score_guide.dart';
 import 'theme.dart';
 
 /// Makes the [AppStore] available to every screen and rebuilds on change.
@@ -171,7 +172,8 @@ class ScoreBadge extends StatelessWidget {
   );
 }
 
-/// Header for the board: "#  guess  I  P".
+/// Header for the board: "#  guess (?)  I  P". Tapping it opens the
+/// guide that explains what I and P mean.
 class BoardHeader extends StatelessWidget {
   final int digitCount;
   final double tileSize;
@@ -184,26 +186,46 @@ class BoardHeader extends StatelessWidget {
       color: c,
       fontSize: tileSize * 0.45,
     );
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        children: [
-          SizedBox(
-            width: tileSize * 0.9,
-            child: Text('#', style: style(Palette.inkSoft)),
+    return Semantics(
+      button: true,
+      label: 'What do I and P mean?',
+      child: InkWell(
+        key: const Key('scoreGuide'),
+        borderRadius: BorderRadius.circular(10),
+        onTap: () => showScoreGuide(context, digitCount: digitCount),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(
+            children: [
+              SizedBox(
+                width: tileSize * 0.9,
+                child: Text('#', style: style(Palette.inkSoft)),
+              ),
+              Expanded(
+                child: Center(
+                  child: Text('Guess', style: style(Palette.inkSoft)),
+                ),
+              ),
+              Icon(
+                Icons.help_outline_rounded,
+                size: tileSize * 0.6,
+                color: Palette.violet,
+              ),
+              SizedBox(
+                width: tileSize + 6,
+                child: Center(
+                  child: Text('I', style: style(Palette.identified)),
+                ),
+              ),
+              SizedBox(
+                width: tileSize + 6,
+                child: Center(
+                  child: Text('P', style: style(Palette.inPosition)),
+                ),
+              ),
+            ],
           ),
-          Expanded(
-            child: Center(child: Text('Guess', style: style(Palette.inkSoft))),
-          ),
-          SizedBox(
-            width: tileSize + 6,
-            child: Center(child: Text('I', style: style(Palette.identified))),
-          ),
-          SizedBox(
-            width: tileSize + 6,
-            child: Center(child: Text('P', style: style(Palette.inPosition))),
-          ),
-        ],
+        ),
       ),
     );
   }
