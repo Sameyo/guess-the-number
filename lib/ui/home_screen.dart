@@ -59,9 +59,9 @@ class HomeScreen extends StatelessWidget {
             ),
             BigButton(
               key: const Key('playKutir'),
-              title: 'Play vs Kutir',
+              title: 'Play vs AI',
               subtitle:
-                  'The computer · ${_levelLabel(store.kutirLevel)} · '
+                  'Kutir, the AI · ${_levelLabel(store.kutirLevel)} · '
                   '${store.kutirTally.wins}W ${store.kutirTally.losses}L ${store.kutirTally.draws}D',
               icon: Icons.smart_toy_outlined,
               color: Palette.pink,
