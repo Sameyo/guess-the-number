@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../app/store.dart';
 import '../engine.dart';
+import 'score_guide.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -286,7 +287,7 @@ class _EmptyBoard extends StatelessWidget {
     child: Padding(
       padding: EdgeInsets.all(24),
       child: Text(
-        'I = digits in the number\nP = of those, how many are in the right place\n\nTap digits on the notes row to cross them out.',
+        'I = digits in the number\nP = of those, how many are in the right place\nTap the ? above for an example.\n\nTap digits on the notes row to cross them out.',
         textAlign: TextAlign.center,
         style: TextStyle(
           color: Palette.inkSoft,
@@ -480,18 +481,19 @@ void showHowToPlay(BuildContext context) => showModalBottomSheet<void>(
   context: context,
   backgroundColor: Palette.paper,
   showDragHandle: true,
-  builder: (context) => const Padding(
-    padding: EdgeInsets.fromLTRB(24, 0, 24, 32),
+  isScrollControlled: true,
+  builder: (sheetContext) => SingleChildScrollView(
+    padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),
     child: Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
+        const Text(
           'How to play',
           style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
         ),
-        SizedBox(height: 12),
-        Text(
+        const SizedBox(height: 12),
+        const Text(
           'There is a secret number made of different digits from 1 to 9 (no 0, no repeats).\n\n'
           'After each guess you get two clues:\n'
           '  • I: how many of your digits are in the number\n'
@@ -499,6 +501,16 @@ void showHowToPlay(BuildContext context) => showModalBottomSheet<void>(
           'Keep going until P equals the number of digits.\n\n'
           'Notes row: tap a digit once to cross it out, twice to mark it as in the number.',
           style: TextStyle(height: 1.45, fontSize: 15),
+        ),
+        const SizedBox(height: 8),
+        TextButton.icon(
+          key: const Key('howToPlayExample'),
+          icon: const Icon(Icons.lightbulb_outline),
+          label: const Text('Show me an example of I and P'),
+          onPressed: () {
+            Navigator.of(sheetContext).pop();
+            showScoreGuide(context);
+          },
         ),
       ],
     ),
