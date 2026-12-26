@@ -322,7 +322,9 @@ Future<bool?> confirm(
   ),
 );
 
-/// End-of-game card with confetti on a win. Returns true for "play again".
+/// End-of-game card with confetti on a win. Returns true for "play again",
+/// false for "home", and null for "review game" (only offered when
+/// [reviewable] is true).
 Future<bool?> showResultDialog(
   BuildContext context, {
   required bool won,
@@ -333,6 +335,7 @@ Future<bool?> showResultDialog(
   String? secretLabel,
   Code? otherSecret,
   String? otherSecretLabel,
+  bool reviewable = false,
 }) => showGeneralDialog<bool>(
   context: context,
   barrierDismissible: false,
@@ -403,6 +406,18 @@ Future<bool?> showResultDialog(
                       ),
                     ),
                   const SizedBox(height: 16),
+                  if (reviewable) ...[
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        key: const Key('reviewGame'),
+                        onPressed: () => Navigator.pop(context),
+                        icon: const Icon(Icons.manage_search),
+                        label: const Text('Review game'),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
                   Row(
                     children: [
                       Expanded(

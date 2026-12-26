@@ -80,6 +80,43 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('a finished pass-and-play game can be reviewed', (tester) async {
+    await pumpApp(tester);
+    await tester.ensureVisible(find.byKey(const Key('play2p')));
+    await tester.tap(find.byKey(const Key('play2p')));
+    await tester.pumpAndSettle();
+    await enter(tester, '1234'); // Player 1's secret
+    await tester.tap(find.byKey(const Key('handoverReady')));
+    await tester.pumpAndSettle();
+    await enter(tester, '5678'); // Player 2's secret
+    await tester.pumpAndSettle();
+
+    await enter(tester, '5679'); // P1: close but not quite
+    await enter(tester, '1243'); // P2
+    await enter(tester, '5678'); // P1 cracks it
+    await enter(tester, '9876'); // P2's equalising turn misses
+    await tester.pumpAndSettle();
+
+    expect(find.text('Player 1 wins!'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('reviewGame')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('reviewPanel')), findsOneWidget);
+    expect(find.text("Player 2's number"), findsOneWidget);
+    // P1's first guess 5679 vs 5678: three in place, one not in the number.
+    expect(find.byKey(const Key('mark-inPosition')), findsWidgets);
+    expect(find.byKey(const Key('mark-identified')), findsWidgets);
+    expect(find.byKey(const Key('mark-absent')), findsWidgets);
+
+    await tester.tap(find.byKey(const Key('reviewMarks')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('mark-inPosition')), findsNothing);
+
+    await tester.tap(find.byKey(const Key('reviewHome')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('play2p')), findsOneWidget);
+  });
+
   testWidgets('levels screen shows the first level unlocked', (tester) async {
     await pumpApp(tester);
     await tester.ensureVisible(find.byKey(const Key('playLevels')));
