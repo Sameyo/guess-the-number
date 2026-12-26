@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../app/store.dart';
 import '../engine.dart';
+import 'review.dart';
 import 'solo_game_screen.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -63,6 +64,10 @@ class _DuelScreenState extends State<DuelScreen> with WidgetsBindingObserver {
   Timer? _kutirTimer;
   bool _showMySecret = false;
   bool _finished = false;
+
+  /// Set when the players chose "Review game" on the result card.
+  String? _reviewTitle;
+  bool _reviewMarks = true;
 
   bool get _vsKutir => widget.opponent == Opponent.kutir;
   GameKind get _kind => _vsKutir ? GameKind.kutir : GameKind.local;
@@ -185,11 +190,11 @@ class _DuelScreenState extends State<DuelScreen> with WidgetsBindingObserver {
       context,
       won: !_vsKutir || outcome.winner == PlayerSlot.a,
       title: title,
-      secret: b.secret,
+      secret: a.secret,
       secretLabel: _vsKutir
           ? "Kutir's number"
           : "${_name(PlayerSlot.a)}'s target (${_name(PlayerSlot.b)}'s number)",
-      otherSecret: a.secret,
+      otherSecret: b.secret,
       otherSecretLabel: _vsKutir
           ? 'Your number'
           : "${_name(PlayerSlot.b)}'s target (${_name(PlayerSlot.a)}'s number)",
@@ -200,21 +205,35 @@ class _DuelScreenState extends State<DuelScreen> with WidgetsBindingObserver {
         if (_vsKutir)
           'Overall vs Kutir: ${_store.kutirTally.wins}W ${_store.kutirTally.losses}L ${_store.kutirTally.draws}D',
       ],
+      reviewable: true,
     );
     if (!mounted) return;
-    if (again == true) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute<void>(
-          builder: (_) => SecretSetupScreen(
-            opponent: widget.opponent,
-            config: _match.config,
-          ),
-        ),
-      );
+    if (again == null) {
+      setState(() => _reviewTitle = title);
+    } else if (again) {
+      _playAgain();
     } else {
       Navigator.of(context).pop();
     }
   }
+
+  void _playAgain() => Navigator.of(context).pushReplacement(
+    MaterialPageRoute<void>(
+      builder: (_) =>
+          SecretSetupScreen(opponent: widget.opponent, config: _match.config),
+    ),
+  );
+
+  /// Whose number each board was guessing, for the review panel.
+  List<(String, Code)> get _reviewSecrets => _vsKutir
+      ? [
+          ("Kutir's number", _match.sessionOf(PlayerSlot.a).secret),
+          ('Your number', _match.sessionOf(PlayerSlot.b).secret),
+        ]
+      : [
+          for (final p in PlayerSlot.values)
+            ("${_name(p.other)}'s number", _match.sessionOf(p).secret),
+        ];
 
   @override
   Widget build(BuildContext context) {
@@ -226,6 +245,8 @@ class _DuelScreenState extends State<DuelScreen> with WidgetsBindingObserver {
         .map((p) => _match.sessionOf(p).guessCount)
         .reduce((x, y) => x > y ? x : y);
     final turnColor = turn == PlayerSlot.a ? Palette.teal : Palette.pink;
+    final reviewing = _reviewTitle != null;
+    final marks = reviewing && _reviewMarks;
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -270,7 +291,7 @@ class _DuelScreenState extends State<DuelScreen> with WidgetsBindingObserver {
                   ),
                 ],
               ),
-              if (_vsKutir) _mySecretBar(),
+              if (_vsKutir && !reviewing) _mySecretBar(),
               const SizedBox(height: 4),
               Expanded(
                 child: Row(
@@ -284,6 +305,7 @@ class _DuelScreenState extends State<DuelScreen> with WidgetsBindingObserver {
                         color: Palette.teal,
                         session: _match.sessionOf(PlayerSlot.a),
                         active: turn == PlayerSlot.a && !over,
+                        reveal: marks,
                       ),
                     ),
                     const SizedBox(width: 6),
@@ -296,29 +318,42 @@ class _DuelScreenState extends State<DuelScreen> with WidgetsBindingObserver {
                         session: _match.sessionOf(PlayerSlot.b),
                         active: turn == PlayerSlot.b && !over,
                         thinking: _vsKutir && turn == PlayerSlot.b && !over,
+                        reveal: marks,
                       ),
                     ),
                   ],
                 ),
               ),
-              NotesPad(
-                notes: _notes[humanTurn ? turn : PlayerSlot.a]!,
-                onTap: (d) => setState(() {
-                  final n = _notes[humanTurn ? turn : PlayerSlot.a]!;
-                  n[d] = (n[d] ?? DigitMark.unknown).next;
-                }),
-              ),
-              const SizedBox(height: 6),
-              GuessInput(
-                key: ValueKey('input-$turn'),
-                digitCount: cfg.digitCount,
-                notes: _notes[humanTurn ? turn : PlayerSlot.a]!,
-                enabled: humanTurn && !over,
-                submitLabel: _vsKutir
-                    ? 'GO'
-                    : 'GO ${_name(turn).toUpperCase()}',
-                onSubmit: _submit,
-              ),
+              if (reviewing) ...[
+                const SizedBox(height: 6),
+                ReviewPanel(
+                  title: _reviewTitle!,
+                  secrets: _reviewSecrets,
+                  marks: _reviewMarks,
+                  onMarksChanged: (v) => setState(() => _reviewMarks = v),
+                  onHome: () => Navigator.of(context).pop(),
+                  onPlayAgain: _playAgain,
+                ),
+              ] else ...[
+                NotesPad(
+                  notes: _notes[humanTurn ? turn : PlayerSlot.a]!,
+                  onTap: (d) => setState(() {
+                    final n = _notes[humanTurn ? turn : PlayerSlot.a]!;
+                    n[d] = (n[d] ?? DigitMark.unknown).next;
+                  }),
+                ),
+                const SizedBox(height: 6),
+                GuessInput(
+                  key: ValueKey('input-$turn'),
+                  digitCount: cfg.digitCount,
+                  notes: _notes[humanTurn ? turn : PlayerSlot.a]!,
+                  enabled: humanTurn && !over,
+                  submitLabel: _vsKutir
+                      ? 'GO'
+                      : 'GO ${_name(turn).toUpperCase()}',
+                  onSubmit: _submit,
+                ),
+              ],
             ],
           ),
         ),
@@ -364,12 +399,16 @@ class _Board extends StatelessWidget {
   final GameSession session;
   final bool active;
   final bool thinking;
+
+  /// Mark each guessed digit against the secret (game review).
+  final bool reveal;
   const _Board({
     required this.title,
     required this.color,
     required this.session,
     required this.active,
     this.thinking = false,
+    this.reveal = false,
   });
 
   @override
@@ -421,7 +460,8 @@ class _Board extends StatelessWidget {
                   number: index + 1,
                   entry: guesses[index],
                   tileSize: tile,
-                  animate: index == guesses.length - 1,
+                  animate: index == guesses.length - 1 && !reveal,
+                  reveal: reveal ? session.secret : null,
                   solved: guesses[index].score.isSolved(
                     session.config.digitCount,
                   ),

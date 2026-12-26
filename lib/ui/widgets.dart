@@ -134,6 +134,55 @@ class DigitTile extends StatelessWidget {
   }
 }
 
+/// How one digit of a guess relates to the secret, shown in game review.
+enum DigitVerdict {
+  inPosition,
+  identified,
+  absent;
+
+  static DigitVerdict of(Code secret, Code guess, int i) {
+    final d = guess.digits[i];
+    if (secret.digits[i] == d) return inPosition;
+    return secret.digits.contains(d) ? identified : absent;
+  }
+}
+
+/// A digit tile with a coloured bar under it saying whether it was in the
+/// secret (amber), in the right place (green), or not in it at all (faded).
+class MarkedDigit extends StatelessWidget {
+  final int digit;
+  final DigitVerdict mark;
+  final double size;
+  const MarkedDigit({
+    super.key,
+    required this.digit,
+    required this.mark,
+    this.size = 34,
+  });
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      DigitTile(digit, size: size, faded: mark == DigitVerdict.absent),
+      const SizedBox(height: 2),
+      Container(
+        key: Key('mark-${mark.name}'),
+        width: size * 0.7,
+        height: 3,
+        decoration: BoxDecoration(
+          color: switch (mark) {
+            DigitVerdict.inPosition => Palette.inPosition,
+            DigitVerdict.identified => Palette.identified,
+            DigitVerdict.absent => Colors.transparent,
+          },
+          borderRadius: BorderRadius.circular(2),
+        ),
+      ),
+    ],
+  );
+}
+
 /// A round I or P badge.
 class ScoreBadge extends StatelessWidget {
   final String label;
@@ -216,6 +265,10 @@ class GuessRow extends StatelessWidget {
   final double tileSize;
   final bool animate;
   final bool solved;
+
+  /// When set (in a game review), each digit is marked against this secret:
+  /// green bar = right place, amber bar = in the number, faded = not in it.
+  final Code? reveal;
   const GuessRow({
     super.key,
     required this.number,
@@ -223,6 +276,7 @@ class GuessRow extends StatelessWidget {
     this.tileSize = 34,
     this.animate = false,
     this.solved = false,
+    this.reveal,
   });
 
   @override
@@ -260,8 +314,15 @@ class GuessRow extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  for (final d in entry.guess.digits)
-                    DigitTile(d, size: tileSize),
+                  for (var i = 0; i < entry.guess.length; i++)
+                    if (reveal == null)
+                      DigitTile(entry.guess.digits[i], size: tileSize)
+                    else
+                      MarkedDigit(
+                        digit: entry.guess.digits[i],
+                        mark: DigitVerdict.of(reveal!, entry.guess, i),
+                        size: tileSize,
+                      ),
                 ],
               ),
             ),
